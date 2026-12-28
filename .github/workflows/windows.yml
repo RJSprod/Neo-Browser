@@ -1,0 +1,41 @@
+name: Windows build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Test the app
+        run: npm run test:app
+      - name: Build the installer and portable app
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neo-Browser
+          path: |
+            dist/Neo-Browser-Setup.exe
+            dist/Neo-Browser-Portable.exe
+          if-no-files-found: error
+          compression-level: 0
+      - name: Test the installed app
+        shell: pwsh
+        run: |
+          Start-Process -Wait dist/Neo-Browser-Setup.exe -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Neo Browser.exe' | Select-Object -First 1
+          node test/packaged.js $exe.FullName
+      - name: Test the portable app
+        run: node test/packaged.js dist/Neo-Browser-Portable.exe

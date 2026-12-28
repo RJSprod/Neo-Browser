@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+  <title>Neo Browser</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <header class="bar">
+    <button class="icon" id="reload" title="Reload (F5)" aria-label="Reload">
+      <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3"/></svg>
+    </button>
+    <form id="address-form" class="address" novalidate>
+      <input id="address" class="text-field" aria-label="Forge Neo address" spellcheck="false" autocomplete="off">
+    </form>
+    <div class="drag"></div>
+    <button class="status" id="web" data-panel="web"><span class="dot"></span><span id="web-label"></span></button>
+    <button class="status" id="graphics" data-panel="graphics"><span class="dot"></span><span id="graphics-label"></span></button>
+    <button class="icon" id="menu" data-panel="menu" title="Menu" aria-label="Menu">
+      <svg viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+    </button>
+  </header>
+  <main id="stage"></main>
+  <script src="shell.js"></script>
+</body>
+</html>

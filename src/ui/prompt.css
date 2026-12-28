@@ -1,0 +1,6 @@
+html, body { height: 100%; }
+body { background: var(--bar); }
+form { height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+label { flex: 1; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.actions .button { min-width: 88px; }

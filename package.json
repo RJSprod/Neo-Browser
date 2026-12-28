@@ -1,0 +1,68 @@
+{
+  "name": "neo-browser",
+  "productName": "Neo Browser",
+  "version": "1.0.0",
+  "description": "A private desktop window for a local Forge Neo server",
+  "main": "src/main/main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "test:app": "node --test --test-force-exit test/app.test.js",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.63.0"
+  },
+  "author": "Neo Browser",
+  "build": {
+    "appId": "local.neobrowser.app",
+    "productName": "Neo Browser",
+    "copyright": "",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "publish": null,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Neo-Browser-Setup.${ext}",
+      "createDesktopShortcut": true,
+      "differentialPackage": false
+    },
+    "portable": {
+      "artifactName": "Neo-Browser-Portable.${ext}"
+    }
+  }
+}

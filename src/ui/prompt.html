@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+  <title>Forge Neo</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="prompt.css">
+</head>
+<body>
+  <form id="form">
+    <label for="value" id="message"></label>
+    <input id="value" class="text-field" autocomplete="off" spellcheck="false">
+    <div class="actions">
+      <button type="button" class="button" id="cancel">Cancel</button>
+      <button class="button primary">OK</button>
+    </div>
+  </form>
+  <script src="prompt.js"></script>
+</body>
+</html>

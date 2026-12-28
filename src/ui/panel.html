@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+  <title>Neo Browser panel</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="panel">
+    <section data-section="web" hidden>
+      <h2>Internet data</h2>
+      <label class="choice"><input type="radio" name="mode" value="web">
+        <span><strong>Forge Neo can load web data</strong>For things like CivitAI previews and LoRA details.</span></label>
+      <label class="choice"><input type="radio" name="mode" value="local">
+        <span><strong>Local only</strong>The page can’t reach the internet at all.</span></label>
+      <h3>Sites since you opened the app</h3>
+      <ul id="sites"></ul>
+      <p class="note" id="restart-note" hidden>Restart Neo Browser to finish allowing a site. <button class="button small" id="restart-sites">Restart</button></p>
+      <p class="note">This covers the page only. Forge Neo’s own program downloads models and extensions separately.</p>
+    </section>
+    <section data-section="graphics" hidden>
+      <h2 id="gpu-title"></h2>
+      <p id="gpu-text"></p>
+      <dl id="gpu-features"></dl>
+      <div class="row">
+        <button class="button small" id="restart-gpu">Restart Neo Browser</button>
+        <button class="button small" id="copy-gpu">Copy details</button>
+      </div>
+    </section>
+    <section data-section="menu" hidden>
+      <div class="row between"><span>Zoom</span>
+        <span class="zoom"><button class="button small" data-zoom="-0.5" aria-label="Zoom out">−</button>
+        <button class="button small" data-zoom="0" id="zoom" title="Reset zoom"></button>
+        <button class="button small" data-zoom="0.5" aria-label="Zoom in">+</button></span></div>
+      <button class="item" data-action="fullScreen">Full screen <kbd>F11</kbd></button>
+      <button class="item" data-action="reload">Reload <kbd>F5</kbd></button>
+      <button class="item" data-action="devTools">Developer tools <kbd>F12</kbd></button>
+      <button class="item" data-action="forget">Clear saved browser data…</button>
+      <p class="note" id="about"></p>
+    </section>
+  </div>
+  <script src="panel.js"></script>
+</body>
+</html>
