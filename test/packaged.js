@@ -2,11 +2,11 @@
 
 // Checks a finished build: node test/packaged.js "path/to/Neo Browser.exe"
 // Starts it like a user would, opens a stand-in Forge over https, then closes it.
-const { spawn } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
-const { serve, tempDir, until } = require('./helpers');
+const { serve, sleep, tempDir, until } = require('./helpers');
 
 const exe = process.argv[2];
 const PORT = 9777;
@@ -30,7 +30,15 @@ const PORT = 9777;
     return s.connection.state === 'connected' && s.gpu && s;
   }, 'connected state');
   console.log(`Version ${state.version}, Chromium ${state.engine}, renderer: ${state.gpu.renderer || 'none'}, accelerated: ${state.gpu.on}`);
-  if (process.env.SHOT) await pages.find((p) => p.url().startsWith('https:')).screenshot({ path: process.env.SHOT });
+  if (process.env.SCREENSHOT && process.platform === 'win32') {
+    await sleep(1000);
+    execFileSync('powershell', ['-NoProfile', '-Command', `
+      Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+      $b = [Windows.Forms.SystemInformation]::VirtualScreen
+      $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+      [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+      $i.Save($env:SCREENSHOT)`]);
+  }
 
   const exited = new Promise((r) => child.once('exit', r));
   await shell.evaluate(() => { setTimeout(() => window.close(), 50); });

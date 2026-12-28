@@ -62,7 +62,9 @@ const proxyConfig = (webMode) => (webMode === 'web'
 
 // <link rel="preconnect"> opens a connection without going through webRequest,
 // so blocked sites are also made impossible to look up. Read once at startup.
-const resolverRules = (blockedHosts) => blockedHosts
+// "wpad" is Windows' automatic proxy search: any device on the network that
+// answers to that name could redirect traffic through itself.
+const resolverRules = (blockedHosts) => ['wpad', ...blockedHosts]
   .filter((h) => /^[a-z0-9.-]+$/i.test(h))
   .map((h) => `MAP ${h} ~NOTFOUND`)
   .join(', ');

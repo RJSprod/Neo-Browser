@@ -33,9 +33,17 @@ jobs:
           compression-level: 0
       - name: Test the installed app
         shell: pwsh
+        env:
+          SCREENSHOT: ${{ github.workspace }}\window.png
         run: |
           Start-Process -Wait dist/Neo-Browser-Setup.exe -ArgumentList '/S'
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Neo Browser.exe' | Select-Object -First 1
           node test/packaged.js $exe.FullName
       - name: Test the portable app
         run: node test/packaged.js dist/Neo-Browser-Portable.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screenshot
+          path: window.png
+          if-no-files-found: ignore

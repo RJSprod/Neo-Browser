@@ -59,6 +59,7 @@ function stopDictionaryDownloads() {
 /** The app's own screens are local files, so their session never needs the network. */
 function lockDownUiSession() {
   const ses = session.defaultSession;
+  ses.setProxy({ mode: 'direct' });
   ses.webRequest.onBeforeRequest((details, done) => {
     done({ cancel: !/^(file|data|blob|devtools):/.test(details.url) });
   });

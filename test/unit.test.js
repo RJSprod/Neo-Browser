@@ -71,7 +71,7 @@ test('only local pages can be opened', () => {
 });
 
 test('a site name cannot add its own resolver rules', () => {
-  assert.equal(resolverRules(['a.com', 'b.com, MAP * 1.2.3.4']), 'MAP a.com ~NOTFOUND');
+  assert.equal(resolverRules(['a.com', 'b.com, MAP * 1.2.3.4']), 'MAP wpad ~NOTFOUND, MAP a.com ~NOTFOUND');
 });
 
 test('settings survive a restart, and damage', () => {

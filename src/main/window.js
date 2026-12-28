@@ -56,6 +56,7 @@ class NeoWindow {
     this.attempt = 0;
     this.panel = null;
     this.closing = false;
+    this.restartOnClose = false;
 
     const saved = config.get('window') || {};
     this.win = new BrowserWindow({
@@ -141,6 +142,7 @@ class NeoWindow {
         });
         if (!left) {
           this.closeAsked = 0;
+          this.restartOnClose = false;
           return;
         }
       }

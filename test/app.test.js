@@ -132,6 +132,15 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
     await until(async () => !(await isFull()), 'leaving full screen');
     await fits(44);
 
+    // Full screen requested by the page itself
+    await page.click('#go');
+    await page.evaluate(() => document.documentElement.requestFullscreen());
+    await until(isFull, 'page full screen');
+    await fits(0);
+    await page.evaluate(() => document.exitFullscreen());
+    await until(async () => !(await isFull()), 'leaving page full screen');
+    await fits(44);
+
     for (const name of ['web', 'graphics', 'menu']) {
       await neo.shell.click(`#${name}`);
       await (await neo.findPage('panel.html')).waitForFunction((n) => !document.querySelector(`[data-section="${n}"]`).hidden, name);
@@ -145,9 +154,10 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
     await page.evaluate(() => { window.confirmLeave = true; });
     const close = () => neo.app.evaluate(({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 50); });
     await neo.answerDialogs(1);
-    await close();
+    await neo.shell.evaluate(() => { neo.send('restart'); });
     await until(async () => (await neo.asked()).length === 1, 'leave question');
     await sleep(500);
+    await neo.app.evaluate(({ app }) => { app.relaunch = () => { throw new Error('Reopened after choosing to stay'); }; });
     assert.equal(await page.evaluate(() => document.title), 'Fake Forge');
     await neo.answerDialogs(0);
     const exited = new Promise((r) => neo.app.process().once('exit', r));

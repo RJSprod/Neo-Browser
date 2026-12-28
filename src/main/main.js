@@ -15,7 +15,7 @@ const config = new Config(app.getPath('userData'));
 keepAccelerationOn();
 stopDictionaryDownloads();
 const blockedAtStart = [...config.get('blockedHosts')];
-if (blockedAtStart.length) app.commandLine.appendSwitch('host-resolver-rules', resolverRules(blockedAtStart));
+app.commandLine.appendSwitch('host-resolver-rules', resolverRules(blockedAtStart));
 // Look like the browser engine this is, without naming the app to websites.
 app.userAgentFallback = app.userAgentFallback.replace(/ (?:neo-?browser|electron)\/\S+/gi, '');
 
@@ -72,7 +72,7 @@ async function updateGpu() {
 }
 
 function restart() {
-  app.relaunch(process.env.PORTABLE_EXECUTABLE_FILE ? { execPath: process.env.PORTABLE_EXECUTABLE_FILE, args: [] } : undefined);
+  main.restartOnClose = true;
   main.win.close();
 }
 
@@ -214,7 +214,12 @@ function start() {
   nativeTheme.on('updated', pushState);
   main.win.webContents.once('did-finish-load', updateGpu);
 
-  main.win.on('closed', () => app.quit());
+  main.win.on('closed', () => {
+    // The portable app runs from a temporary copy, so reopen the original file.
+    const original = process.env.PORTABLE_EXECUTABLE_FILE;
+    if (main.restartOnClose) app.relaunch(original ? { execPath: original, args: [] } : undefined);
+    app.quit();
+  });
 }
 
 if (app.requestSingleInstanceLock()) {
