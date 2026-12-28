@@ -40,7 +40,8 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
   test('contacts nothing but Forge', async () => {
     const forge = await serve();
     const netLog = path.join(tempDir('log'), 'net.json');
-    const neo = await launch({ address: `https://localhost:${forge.port}`, netLog });
+    // auto_proxy makes Linux search for a proxy the way Windows does by default.
+    const neo = await launch({ address: `https://localhost:${forge.port}`, netLog, env: { auto_proxy: '' } });
     await neo.reach('connected');
     await sleep(3000);
     await neo.quit();
@@ -48,6 +49,8 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
     const hosts = new Set([...log.matchAll(/"(?:host|url|destination)":"([^"]+)"/g)]
       .map((m) => m[1]).filter((u) => !/^(file|data|blob|devtools|about):/.test(u))
       .map((u) => u.replace(/^\w+:\/\//, '').replace(/[:/].*$/, '')));
+    // What a blocked name becomes. Chromium fails it without looking it up.
+    hosts.delete('~NOTFOUND');
     assert.deepEqual([...hosts], ['localhost']);
     await forge.stop();
   });
