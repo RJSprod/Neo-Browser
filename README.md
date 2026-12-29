@@ -90,7 +90,7 @@ To use it away from home, install [Tailscale](https://tailscale.com) on the PC a
 
 ### The engine
 
-Unlike the desktop app, this one uses Android System WebView, the Chromium engine that's part of Android. It keeps the app tiny and up to date, but it's Google's component. The app turns off its usage reports and its address checks, and tells it not to say which app or phone model is asking.
+Unlike the desktop app, this one uses Android System WebView, the Chromium engine that's part of Android. It keeps the app tiny and up to date, but it's Google's component. The app turns off its usage reports and its address checks, and hides your phone's model. Many versions still tell the sites Forge Neo's page contacts that the request came from an app called `local.neobrowser`, and an app can't stop that.
 
 ### Updates
 

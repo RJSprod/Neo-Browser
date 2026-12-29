@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import androidx.webkit.WebViewFeature
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -49,6 +50,9 @@ class AppTest {
         .flatMap { it.inetAddresses.asSequence() }
         .filterIsInstance<Inet4Address>().first { it.isSiteLocalAddress }.hostAddress!!
 
+    /** Not every version of Android System WebView lets an app do this. */
+    private val hidesAppName = WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)
+
     private val png = android.util.Base64.decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", 0,
     )
@@ -87,7 +91,7 @@ class AppTest {
         assertEquals("true", js("document.adoptedStyleSheets.length === 1 && innerWidth === document.documentElement.clientWidth"))
         val sent = server.takeRequest(5, TimeUnit.SECONDS)!!
         assertEquals("GET / HTTP/1.1", sent.requestLine)
-        assertEquals(null, sent.getHeader("X-Requested-With"))
+        if (hidesAppName) assertEquals(null, sent.getHeader("X-Requested-With"))
         assertTrue(sent.getHeader("User-Agent")!!, "; wv" !in sent.getHeader("User-Agent")!!)
         shot("3-connected")
 
@@ -114,10 +118,28 @@ class AppTest {
     }
 
     @Test fun aWrongProtocolIsExplained() {
-        val server = forge()
-        launch("https://$lan:${server.port}")
-        see("Use http://$lan:${server.port}/")!!.click()
-        waitFor("the page") { screen() == MainActivity.Screen.Connected }
+        // Answers like Forge's own server: at once, even when it can't read the request.
+        ServerSocket(0).use { server ->
+            thread {
+                while (true) {
+                    val client = runCatching { server.accept() }.getOrNull() ?: break
+                    thread {
+                        runCatching {
+                            client.use {
+                                val encrypted = it.getInputStream().read() == 0x16
+                                val answer = if (encrypted) "HTTP/1.1 400 Bad Request\r\n\r\n"
+                                else "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: ${PAGE.length}\r\nConnection: close\r\n\r\n$PAGE"
+                                it.getOutputStream().write(answer.toByteArray())
+                                Thread.sleep(300)
+                            }
+                        }
+                    }
+                }
+            }
+            launch("https://$lan:${server.localPort}")
+            see("Use http://$lan:${server.localPort}/")!!.click()
+            waitFor("the page") { screen() == MainActivity.Screen.Connected }
+        }
     }
 
     @Test fun pageSizeFitsMoreOnTheScreen() {
@@ -179,7 +201,7 @@ class AppTest {
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
         val open = arrivals()
         assertTrue("$open", open.any { it.startsWith("GET /fetch") } && open.any { it.startsWith("GET /socket") })
-        assertTrue("$open", open.none { it.startsWith("Referer") || it.startsWith("Cookie") || it.startsWith("X-Requested-With") })
+        assertTrue("$open", open.none { it.startsWith("Referer") || it.startsWith("Cookie") || (hidesAppName && it.startsWith("X-Requested-With")) })
 
         rules { store.blocked = setOf(name) }
         assertEquals(emptyList<String>(), arrivals())

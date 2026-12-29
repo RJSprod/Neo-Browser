@@ -316,13 +316,15 @@ class MainActivity : Activity(), Browser.Events {
         when (next) {
             Screen.Connected -> emptyList()
             Screen.Welcome -> {
-                val problem = text("", color = palette.text).apply { visibility = View.GONE }
+                val problem = text("", color = palette.text).apply {
+                    visibility = View.GONE
+                    accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                }
                 lateinit var field: EditText
                 val go = {
                     val error = open(field.text.toString())
                     problem.text = error
                     problem.visibility = if (error == null) View.GONE else View.VISIBLE
-                    if (error != null) problem.announceForAccessibility(error)
                 }
                 field = addressField("https://") { go() }.apply {
                     setSelectAllOnFocus(false)

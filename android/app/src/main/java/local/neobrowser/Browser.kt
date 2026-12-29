@@ -163,7 +163,7 @@ class Browser(private val activity: Activity, private val store: Store, private 
             textZoom = 100
             setGeolocationEnabled(false)
             userAgentString = plainUserAgent(userAgentString)
-            // Otherwise every site is told which app is asking.
+            // Otherwise every site is told which app is asking. Many WebView versions can't turn it off.
             if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 WebSettingsCompat.setRequestedWithHeaderOriginAllowList(this, emptySet())
             }
