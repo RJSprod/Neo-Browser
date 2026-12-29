@@ -1,0 +1,19 @@
+name: Full screen timing
+on:
+  push:
+    paths: ['bench/**', '.github/workflows/bench.yml']
+permissions:
+  contents: read
+jobs:
+  time:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          foreach ($v in 'neo','neo-onestep','C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe','C:\Program Files\Mozilla Firefox\firefox.exe','neo','neo-onestep') { node bench/fullscreen.js $v }
