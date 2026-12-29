@@ -283,6 +283,7 @@ class MainActivity : Activity(), Browser.Events {
         barHolder.removeAllViews()
         barHolder.addView(ui.column(bar, ui.line()), MATCH_PARENT, WRAP_CONTENT)
         show(screen)
+        refreshSheet?.invoke()
     }
 
     private fun show(next: Screen) {
@@ -428,11 +429,16 @@ class MainActivity : Activity(), Browser.Events {
     private fun openSheet(content: () -> View) {
         sheet?.dismiss()
         hideKeyboard()
-        val holder = FrameLayout(this).apply { addView(content()) }
-        refreshSheet = {
+        val holder = FrameLayout(this)
+        val fill = {
+            val edge = ui.dp(16)
+            holder.background = ui.box(ui.palette.background, ui.palette.line, 16)
+            holder.setPadding(edge, edge, edge, edge)
             holder.removeAllViews()
             holder.addView(content())
         }
+        fill()
+        refreshSheet = fill
         sheet = ui.sheet(holder).apply {
             setOnDismissListener { refreshSheet = null }
             show()

@@ -157,9 +157,6 @@ class Ui(val context: Context, val palette: Palette) {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         val scroller = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
-            background = box(palette.background, palette.line, 16)
-            clipToOutline = true
-            setPadding(dp(16), dp(16), dp(16), dp(16))
             addView(content)
         }
         setContentView(scroller)

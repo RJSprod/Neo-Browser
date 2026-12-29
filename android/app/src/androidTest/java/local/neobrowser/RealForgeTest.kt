@@ -42,7 +42,9 @@ class RealForgeTest {
         Thread.sleep(1500)
         shot("forge-keyboard")
         device.executeShellCommand("input text fox")
-        until("the text") { js("document.querySelector('#txt2img_prompt textarea').value") == "\"fox\"" }
+        Thread.sleep(2000)
+        shot("forge-typed")
+        assertEquals("\"fox\"", js("document.querySelector('#txt2img_prompt textarea').value"))
         js("document.activeElement.blur()")
 
         for (tab in listOf("img2img", "Settings", "txt2img")) {

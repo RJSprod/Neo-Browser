@@ -90,6 +90,12 @@ class AppTest {
         assertTrue(sent.getHeader("User-Agent")!!, "; wv" !in sent.getHeader("User-Agent")!!)
         shot("3-connected")
 
+        // Typing goes to the page.
+        see(Pattern.compile("a red fox"))!!.click()
+        Thread.sleep(1000)
+        device.executeShellCommand("input text zz")
+        waitFor("the typed text") { "zz" in js("document.querySelector('textarea').value") }
+
         // Opening it again goes straight in.
         app!!.recreate()
         waitFor("the page again") { screen() == MainActivity.Screen.Connected }
@@ -151,6 +157,9 @@ class AppTest {
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
         val normal = js("document.documentElement.clientWidth").toDouble()
         device.findObject(By.desc("Menu")).click()
+        // The panel follows Forge's colours even when they arrive while it's open.
+        waitFor("Forge's colours") { store.theme != null }
+        shot("5-menu-recoloured")
         for (size in listOf("90%", "80%", "70%")) {
             device.wait(Until.findObject(By.desc("Smaller")), 5000).click()
             assertNotNull(see(size))
