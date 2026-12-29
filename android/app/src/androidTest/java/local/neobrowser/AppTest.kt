@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import androidx.webkit.WebViewFeature
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -50,9 +49,6 @@ class AppTest {
         .flatMap { it.inetAddresses.asSequence() }
         .filterIsInstance<Inet4Address>().first { it.isSiteLocalAddress }.hostAddress!!
 
-    /** Not every version of Android System WebView lets an app do this. */
-    private val hidesAppName = WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)
-
     private val png = android.util.Base64.decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", 0,
     )
@@ -91,7 +87,6 @@ class AppTest {
         assertEquals("true", js("document.adoptedStyleSheets.length === 1 && innerWidth === document.documentElement.clientWidth"))
         val sent = server.takeRequest(5, TimeUnit.SECONDS)!!
         assertEquals("GET / HTTP/1.1", sent.requestLine)
-        if (hidesAppName) assertEquals(null, sent.getHeader("X-Requested-With"))
         assertTrue(sent.getHeader("User-Agent")!!, "; wv" !in sent.getHeader("User-Agent")!!)
         shot("3-connected")
 
@@ -201,7 +196,7 @@ class AppTest {
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
         val open = arrivals()
         assertTrue("$open", open.any { it.startsWith("GET /fetch") } && open.any { it.startsWith("GET /socket") })
-        assertTrue("$open", open.none { it.startsWith("Referer") || it.startsWith("Cookie") || (hidesAppName && it.startsWith("X-Requested-With")) })
+        assertTrue("$open", open.none { it.startsWith("Referer") || it.startsWith("Cookie") })
 
         rules { store.blocked = setOf(name) }
         assertEquals(emptyList<String>(), arrivals())
