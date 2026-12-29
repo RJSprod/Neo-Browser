@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.net.Inet4Address
@@ -156,12 +157,12 @@ class AppTest {
         launch("http://$lan:${server.port}")
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
         val normal = js("document.documentElement.clientWidth").toDouble()
-        device.findObject(By.desc("Menu")).click()
+        press("Menu")
         // The panel follows Forge's colours even when they arrive while it's open.
         waitFor("Forge's colours") { store.theme != null }
         shot("5-menu-recoloured")
         for (size in listOf("90%", "80%", "70%")) {
-            device.wait(Until.findObject(By.desc("Smaller")), 5000).click()
+            press("Smaller")
             assertNotNull(see(size))
         }
         waitFor("a wider page") { js("document.documentElement.clientWidth").toDouble() > normal * 1.35 }
@@ -216,7 +217,7 @@ class AppTest {
 
         rules { store.blocked = setOf(name) }
         assertEquals(emptyList<String>(), arrivals())
-        device.findObject(By.desc("Internet data")).click()
+        press("Internet data")
         assertNotNull(see(name))
         shot("6-internet-data")
         device.pressBack()
@@ -300,6 +301,18 @@ class AppTest {
         app!!.onActivity { it.browser.run(script) { value -> result = value ?: "null"; done.countDown() } }
         assertTrue("The page answered", done.await(10, TimeUnit.SECONDS))
         return result
+    }
+
+    /** Tries again when the button is redrawn just as it's pressed. */
+    private fun press(description: String) {
+        repeat(5) {
+            try {
+                return device.wait(Until.findObject(By.desc(description)), 5000).click()
+            } catch (_: StaleObjectException) {
+                Thread.sleep(300)
+            }
+        }
+        throw AssertionError("$description could not be pressed")
     }
 
     private fun see(text: String) = device.wait(Until.findObject(By.text(text)), 15_000)

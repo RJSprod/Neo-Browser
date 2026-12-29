@@ -41,10 +41,16 @@ class RealForgeTest {
         tap("#txt2img_prompt textarea")
         Thread.sleep(1500)
         shot("forge-keyboard")
-        device.executeShellCommand("input text fox")
-        Thread.sleep(2000)
+        // The app reads the page now and then for its colours. That must never cost a letter.
+        val seen = mutableListOf<String>()
+        fun value() = js("document.querySelector('#txt2img_prompt textarea').value").also(seen::add)
+        for (word in listOf("one", "red", "fox", "in", "deep", "snow")) {
+            device.executeShellCommand("input text $word%s")
+            repeat(5) { value() }
+        }
+        Thread.sleep(1000)
         shot("forge-typed")
-        assertEquals("\"fox\"", js("document.querySelector('#txt2img_prompt textarea').value"))
+        assertEquals("$seen", "\"one red fox in deep snow \"", value())
         js("document.activeElement.blur()")
 
         for (tab in listOf("img2img", "Settings", "txt2img")) {
