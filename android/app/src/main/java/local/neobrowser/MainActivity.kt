@@ -334,7 +334,7 @@ class MainActivity : Activity(), Browser.Events {
                 }
                 listOf(
                     title("Where is Forge Neo running?"),
-                    text("Enter your PC’s address and Forge’s port, such as https://192.168.1.20:7868. A Tailscale address works too, for when you’re away from home."),
+                    text("Enter your PC’s address and Forge’s port. For example:\nhttps://192.168.1.20:7868\n\nA Tailscale address works too, for when you’re away from home."),
                     field,
                     problem,
                     button("Connect", primary = true, onClick = go),

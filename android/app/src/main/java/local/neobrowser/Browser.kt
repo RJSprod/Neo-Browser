@@ -52,6 +52,11 @@ class Browser(private val activity: Activity, private val store: Store, private 
     var page: WebView = newPage()
         private set
     private val popups = ArrayDeque<WebView>()
+    private val usedPopups = mutableSetOf<WebView>()
+
+    /** Windows the page opened that are still there. */
+    val openPopups get() = popups.size
+
     private var startScript: ScriptHandler? = null
     private var failed = false
     private var host: String? = null
@@ -114,16 +119,21 @@ class Browser(private val activity: Activity, private val store: Store, private 
         }
     }
 
+    /** A window opened only for a download or an internet link has nothing to show. */
     private fun closeIfEmpty(view: WebView) {
-        val empty = view.url.let { it.isNullOrEmpty() || it == "about:blank" }
-        if (empty && view === popups.lastOrNull()) view.post { if (view === popups.lastOrNull()) closePopup() }
+        if (view in popups && view !in usedPopups) view.post { closePopup(view) }
+    }
+
+    private fun closePopup(view: WebView) {
+        if (!popups.remove(view)) return
+        usedPopups.remove(view)
+        container.removeView(view)
+        view.destroy()
     }
 
     /** Closes the newest window the page opened. Returns false if there was none. */
     fun closePopup(): Boolean {
-        val popup = popups.removeLastOrNull() ?: return false
-        container.removeView(popup)
-        popup.destroy()
+        closePopup(popups.lastOrNull() ?: return false)
         return true
     }
 
@@ -177,7 +187,6 @@ class Browser(private val activity: Activity, private val store: Store, private 
             } else {
                 events.onSave(url, disposition, mime)
             }
-            // A window opened only to download something is left empty.
             closeIfEmpty(view)
         }
         view.setOnLongClickListener {
@@ -203,7 +212,6 @@ class Browser(private val activity: Activity, private val store: Store, private 
             val url = request.url.toString()
             if (!request.isForMainFrame || Policy.canOpenPage(url)) return false
             if (Policy.isWebLink(url)) events.onWebLink(url)
-            // A window opened for this link has nothing to show.
             closeIfEmpty(view)
             return true
         }
@@ -240,6 +248,17 @@ class Browser(private val activity: Activity, private val store: Store, private 
             events.onPageFailed(error.description.toString())
         }
 
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            if (view !in popups) return
+            usedPopups += view
+            view.visibility = View.VISIBLE
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            // Some extensions open an empty window and write into it.
+            if (view in popups) view.visibility = View.VISIBLE
+        }
+
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view === page && !failed && url != "about:blank") {
                 events.onPageShown()
@@ -248,9 +267,7 @@ class Browser(private val activity: Activity, private val store: Store, private 
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (view !== page) {
-                popups.remove(view)
-                container.removeView(view)
-                view.destroy()
+                closePopup(view)
                 return true
             }
             closePopups()
@@ -267,6 +284,7 @@ class Browser(private val activity: Activity, private val store: Store, private 
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, result: Message): Boolean {
             val popup = newPage()
             popup.setBackgroundColor(Color.BLACK)
+            popup.visibility = View.INVISIBLE // Until it has something to show.
             popups.addLast(popup)
             (result.obj as WebView.WebViewTransport).webView = popup
             result.sendToTarget()
@@ -274,7 +292,7 @@ class Browser(private val activity: Activity, private val store: Store, private 
         }
 
         override fun onCloseWindow(window: WebView) {
-            if (window === popups.lastOrNull()) closePopup()
+            closePopup(window)
         }
 
         override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {

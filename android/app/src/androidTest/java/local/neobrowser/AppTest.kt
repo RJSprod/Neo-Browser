@@ -143,10 +143,9 @@ class AppTest {
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
         val normal = js("document.documentElement.clientWidth").toDouble()
         device.findObject(By.desc("Menu")).click()
-        see("Full screen")
-        repeat(3) {
-            device.findObject(By.desc("Smaller")).click()
-            device.waitForIdle()
+        for (size in listOf("90%", "80%", "70%")) {
+            device.wait(Until.findObject(By.desc("Smaller")), 5000).click()
+            assertNotNull(see(size))
         }
         waitFor("a wider page") { js("document.documentElement.clientWidth").toDouble() > normal * 1.35 }
         waitFor("all of it to fit") { js("Math.abs(visualViewport.width - document.documentElement.clientWidth) < 2") == "true" }
@@ -235,6 +234,16 @@ class AppTest {
         shot("7-link")
         device.pressBack()
         assertEquals(MainActivity.Screen.Connected, screen())
+        assertEquals("An empty window was left over the page", 0, popups())
+
+        // A picture opened in its own window stays until Back closes it.
+        js("(() => { const a = document.createElement('a'); a.href = '/file=x.png'; a.target = '_blank'; a.textContent = 'Picture'; document.querySelector('.gradio-container').prepend(a); })()")
+        see("Picture")!!.click()
+        waitFor("the picture's window") { popups() == 1 }
+        shot("8-picture")
+        assertEquals(1, popups())
+        device.pressBack()
+        waitFor("it to close") { popups() == 0 }
     }
 
     // ---- helpers -----------------------------------------------------------
@@ -254,6 +263,12 @@ class AppTest {
         val done = CountDownLatch(1)
         app!!.onActivity { it.browser.applyRules(done::countDown) }
         assertTrue(done.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun popups(): Int {
+        var count = -1
+        app!!.onActivity { count = it.browser.openPopups }
+        return count
     }
 
     private fun screen(): MainActivity.Screen {

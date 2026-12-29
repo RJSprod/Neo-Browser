@@ -22,6 +22,7 @@ class RealForgeTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private lateinit var app: ActivityScenario<MainActivity>
+    private var tapAt = 0 to 0
 
     @Test fun showsForgeNeo() {
         val address = InstrumentationRegistry.getArguments().getString("forge")
@@ -36,8 +37,10 @@ class RealForgeTest {
         until("Forge's colours") { store.theme != null }
         shot("forge-1")
 
-        // Typing with the real keyboard path, then the page's own reaction to it.
-        js("document.querySelector('#txt2img_prompt textarea').focus()")
+        // A real touch and real key presses.
+        tap("#txt2img_prompt textarea")
+        Thread.sleep(1500)
+        shot("forge-keyboard")
         device.executeShellCommand("input text fox")
         until("the text") { js("document.querySelector('#txt2img_prompt textarea').value") == "\"fox\"" }
         js("document.activeElement.blur()")
@@ -60,6 +63,17 @@ class RealForgeTest {
         assertEquals("true", js("Math.abs(visualViewport.width - document.documentElement.clientWidth) < 2 && document.documentElement.scrollWidth <= innerWidth"))
         shot("forge-70-percent")
         app.close()
+    }
+
+    private fun tap(selector: String) {
+        val (x, y) = js("(() => { const r = document.querySelector('$selector').getBoundingClientRect(); return (r.x + r.width / 2) + ',' + (r.y + r.height / 2); })()")
+            .trim('"').split(',').map(String::toDouble)
+        app.onActivity {
+            val corner = IntArray(2).also(it.browser.page::getLocationOnScreen)
+            val density = it.resources.displayMetrics.density
+            tapAt = (corner[0] + x * density).toInt() to (corner[1] + y * density).toInt()
+        }
+        device.click(tapAt.first, tapAt.second)
     }
 
     private fun js(script: String): String {
