@@ -116,10 +116,13 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
     await neo.reach('connected');
     const page = await neo.findPage(`localhost:${forge.port}`);
     await page.evaluate(() => {
-      document.body.className = 'gradio-container';
-      document.body.insertAdjacentHTML('beforeend', `
+      // Gradio can leave the body white and paint a layer above it.
+      document.body.innerHTML = '<gradio-app><div class="gradio-container"></div></gradio-app>';
+      document.querySelector('.gradio-container').insertAdjacentHTML('beforeend', `
         <style>
-          body { --border-color-primary: #2a2c29; --color-accent: white; margin: 0; height: 4000px; background: black; color: #eee; }
+          body { margin: 0; background: white; }
+          gradio-app { display: block; background: black; }
+          .gradio-container { --border-color-primary: #2a2c29; --color-accent: white; height: 4000px; color: #eee; }
           textarea { background: rgb(25 20 26); }
           #list { position: absolute; top: 300px; left: 300px; height: 200px; width: 200px; overflow: auto; } #list div { height: 2000px; }
         </style>

@@ -37,8 +37,9 @@ function readTheme() {
   const root = document.querySelector('.gradio-container') || document.body;
   if (!root) return null;
   const style = getComputedStyle(root);
-  const background = [root, document.body, document.documentElement]
-    .map((el) => readColor(getComputedStyle(el).backgroundColor)).find(Boolean);
+  // The nearest painted layer. Gradio can leave the body white behind a dark page.
+  let background = null;
+  for (let el = root; el && !background; el = el.parentElement) background = readColor(getComputedStyle(el).backgroundColor);
   if (!background) return null;
   const input = document.querySelector('#txt2img_prompt textarea');
   const text = readColor(style.color) || (background[0] + background[1] + background[2] > 382 ? [0, 0, 0] : [255, 255, 255]);

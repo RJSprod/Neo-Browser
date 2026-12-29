@@ -289,11 +289,11 @@ class AppTest {
     private companion object {
         const val PAGE = """<!doctype html><html><head><title>Forge</title>
             <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-            <style>body { margin: 0; background: #010203 } .gradio-container { background: #010203; color: #eee; min-height: 3000px;
+            <style>body { margin: 0; background: #fff } gradio-app { display: block; background: #010203 } .gradio-container { color: #eee; min-height: 3000px;
             --color-accent: #40a0ff; --border-color-primary: #334455; padding: 16px; font: 16px sans-serif }
             textarea { background: #0a0b0c; color: #eee; width: 100% } a { display: block; padding: 24px 0; color: #40a0ff }</style></head>
-            <body><div class="gradio-container"><div id="txt2img_prompt"><textarea>a red fox</textarea></div>
-            <a href="https://civitai.com/models/1" target="_blank">Model page</a><a id="made" download="x.json">Export</a></div>
+            <body><gradio-app><div class="gradio-container"><div id="txt2img_prompt"><textarea>a red fox</textarea></div>
+            <a href="https://civitai.com/models/1" target="_blank">Model page</a><a id="made" download="x.json">Export</a></div></gradio-app>
             <script>made.href = URL.createObjectURL(new Blob(['{"a":1}'], { type: 'application/json' }));</script></body></html>"""
     }
 }

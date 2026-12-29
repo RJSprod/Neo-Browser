@@ -45,8 +45,9 @@ object PageScripts {
           const mix = (a, b, amount) => a.map((c, i) => c + (b[i] - c) * amount);
           const root = document.querySelector('.gradio-container') || document.body;
           const style = getComputedStyle(root);
-          const background = [root, document.body, document.documentElement]
-            .map((el) => read(getComputedStyle(el).backgroundColor)).find(Boolean);
+          // The nearest painted layer. Gradio can leave the body white behind a dark page.
+          let background = null;
+          for (let el = root; el && !background; el = el.parentElement) background = read(getComputedStyle(el).backgroundColor);
           if (!background) return null;
           const input = document.querySelector('#txt2img_prompt textarea');
           const text = read(style.color) || (background[0] + background[1] + background[2] > 382 ? [0, 0, 0] : [255, 255, 255]);
