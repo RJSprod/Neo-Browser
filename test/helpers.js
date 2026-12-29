@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { _electron } = require('playwright-core');
 
-const ROOT = process.env.NEO_ROOT || path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..');
 const tempDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `neo-${name}-`));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
