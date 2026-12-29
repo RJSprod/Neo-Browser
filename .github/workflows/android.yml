@@ -11,6 +11,10 @@ on:
         description: Also test against the real Forge Neo
         type: boolean
         default: true
+      print_screenshots:
+        description: Print small screenshots into the log (as base64)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -95,3 +99,18 @@ jobs:
         with:
           name: Android-screenshots
           path: android/screenshots
+      - name: Print small screenshots
+        if: always() && inputs.print_screenshots
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pil" && "$RUNNER_TEMP/pil/bin/pip" -q install pillow
+          for f in screenshots/*.png; do
+            "$RUNNER_TEMP/pil/bin/python" - "$f" <<'PY'
+          import base64, io, pathlib, sys
+          from PIL import Image
+          image = Image.open(sys.argv[1]).convert('RGB')
+          image.thumbnail((1100, 1100))
+          out = io.BytesIO()
+          image.save(out, 'JPEG', quality=70)
+          print('SHOT', pathlib.Path(sys.argv[1]).stem, base64.b64encode(out.getvalue()).decode())
+          PY
+          done
