@@ -122,7 +122,7 @@ class MainActivity : Activity(), Browser.Events {
         main.removeCallbacksAndMessages(null)
         sheet?.dismiss()
         browser.destroy()
-        background.shutdownNow()
+        background.shutdown() // Lets a file that's being saved finish.
         super.onDestroy()
     }
 
@@ -160,6 +160,7 @@ class MainActivity : Activity(), Browser.Events {
     }
 
     private fun connect() {
+        if (isDestroyed) return
         val target = Address.parse(store.address) as? Address.Ok ?: return show(Screen.Welcome)
         val current = ++attempt
         fun stale() = current != attempt || isDestroyed

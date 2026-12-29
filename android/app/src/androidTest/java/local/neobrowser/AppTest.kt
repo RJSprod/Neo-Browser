@@ -112,6 +112,14 @@ class AppTest {
         waitFor("the page") { screen() == MainActivity.Screen.Connected }
     }
 
+    @Test fun canBeClosedWhileWaiting() {
+        val port = ServerSocket(0).use { it.localPort }
+        launch("http://$lan:$port")
+        assertNotNull(see("Waiting for Forge Neo"))
+        app!!.close()
+        Thread.sleep(3000) // A crash here would end the whole test run.
+    }
+
     @Test fun aWrongProtocolIsExplained() {
         // Answers like Forge's own server: at once, even when it can't read the request.
         ServerSocket(0).use { server ->
