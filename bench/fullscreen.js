@@ -1,5 +1,5 @@
 'use strict';
-// Times opening a picture in full screen: node bench/fullscreen.js <neo|neo-onestep|neo-default-gpu|exe path>
+// Times opening a picture in full screen: node bench/fullscreen.js <neo|exe path>
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -57,22 +57,10 @@ async function drive(page) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://localhost:${server.address().port}/`;
   let stop;
-  if (variant.startsWith('neo')) {
-    const neo = await launch({ address: url, env: variant === 'neo-default-gpu' ? { NEO_BENCH_DEFAULT_GPU: '1' } : {} });
+  if (variant === 'neo') {
+    const neo = await launch({ address: url });
     await neo.reach('connected');
     const page = await neo.findPage(url);
-    if (variant === 'neo-onestep') {
-      await neo.app.evaluate(({ BrowserWindow, screen, webContents }, u) => {
-        const win = BrowserWindow.getAllWindows()[0];
-        const contents = webContents.getAllWebContents().find((c) => c.getURL() === u);
-        const view = win.contentView.children.find((v) => v.webContents === contents);
-        for (const e of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.removeAllListeners(e);
-        let before;
-        contents.on('enter-html-full-screen', () => { const { width, height } = screen.getDisplayMatching(win.getBounds()).bounds; view.setBounds({ x: 0, y: 0, width, height }); });
-        contents.on('leave-html-full-screen', () => view.setBounds(before));
-        before = view.getBounds();
-      }, url);
-    }
     await sleep(1500);
     await drive(page);
     stop = () => neo.quit();

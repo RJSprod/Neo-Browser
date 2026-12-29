@@ -116,8 +116,10 @@ class NeoWindow {
     };
     for (const event of ['resize', 'move', 'maximize', 'unmaximize']) win.on(event, remember);
     for (const event of ['resize', 'maximize', 'unmaximize']) win.on(event, () => this.layout());
-    win.on('enter-full-screen', () => this.#expectFullScreen(true));
-    win.on('leave-full-screen', () => this.#expectFullScreen(false));
+    win.on('enter-full-screen', () => this.#holdForPage(true));
+    win.on('leave-full-screen', () => this.#holdForPage(false));
+    this.page.on('enter-html-full-screen', () => this.#expectFullScreen(true));
+    this.page.on('leave-html-full-screen', () => this.#expectFullScreen(Boolean(this.userFullScreen)));
     win.on('focus', () => {
       if (this.connection.state === 'connected' && !this.panel) this.page.focus();
     });
@@ -203,17 +205,37 @@ class NeoWindow {
   }
 
   /**
-   * These events come before Windows resizes the window. Going straight to the
-   * final size means the page is laid out and drawn once instead of twice.
+   * When the page asks for full screen, the window changes first and the page
+   * hears about it a moment later. Resizing the page in between makes it do all
+   * its layout twice, so wait and let it handle both in one go.
    */
+  #holdForPage(full) {
+    if (this.expected === full) return; // F11, which the page isn't told about.
+    this.held = true;
+    this.#settleSoon();
+  }
+
+  /** Goes straight to the final size, not through the steps Windows takes. */
   #expectFullScreen(full) {
-    clearTimeout(this.settling);
+    this.held = false;
     this.expected = full;
     this.layout();
+    this.#settleSoon();
+  }
+
+  #settleSoon() {
+    clearTimeout(this.settling);
     this.settling = setTimeout(() => {
+      this.held = false;
       this.expected = null;
       this.layout();
     }, FULL_SCREEN_SETTLE_MS);
+  }
+
+  #setFullScreen(full) {
+    this.userFullScreen = full;
+    this.#expectFullScreen(full);
+    this.win.setFullScreen(full);
   }
 
   #size() {
@@ -228,7 +250,7 @@ class NeoWindow {
   }
 
   layout() {
-    if (this.win.isDestroyed()) return;
+    if (this.win.isDestroyed() || this.held) return;
     const full = this.expected ?? this.win.isFullScreen();
     const [width, height] = this.#size();
     const top = full ? 0 : BAR_HEIGHT;
@@ -239,7 +261,7 @@ class NeoWindow {
 
   toggleFullScreen() {
     if (!this.win.isFullScreen()) this.showPanel(null);
-    this.win.setFullScreen(!this.win.isFullScreen());
+    this.#setFullScreen(!this.win.isFullScreen());
   }
 
   focus() {
@@ -249,7 +271,7 @@ class NeoWindow {
   }
 
   focusAddress() {
-    if (this.win.isFullScreen()) this.win.setFullScreen(false);
+    if (this.win.isFullScreen()) this.#setFullScreen(false);
     this.win.webContents.focus();
     this.win.webContents.send('ui:focus-address');
   }
