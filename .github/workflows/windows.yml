@@ -2,6 +2,9 @@ name: Windows build
 
 on:
   push:
+    paths-ignore:
+      - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
