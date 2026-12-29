@@ -11,8 +11,17 @@ const defaults = () => ({
   blockedHosts: [...DEFAULT_BLOCKED_HOSTS],
   trustedCerts: {},
   zoom: 0,
+  theme: null,
   window: null,
 });
+
+const THEME_COLORS = ['background', 'field', 'line', 'text', 'accent'];
+
+/** Forge's colours as the page reported them, or null if anything is off. */
+function cleanTheme(theme) {
+  if (!theme || !THEME_COLORS.every((name) => /^#[0-9a-f]{6}$/.test(theme[name]))) return null;
+  return Object.fromEntries(THEME_COLORS.map((name) => [name, theme[name]]));
+}
 
 /** Settings file. Anything missing or damaged falls back to its default. */
 class Config {
@@ -32,6 +41,7 @@ class Config {
     if (Array.isArray(saved.blockedHosts)) this.data.blockedHosts = saved.blockedHosts.filter((h) => typeof h === 'string');
     if (saved.trustedCerts && typeof saved.trustedCerts === 'object') this.data.trustedCerts = saved.trustedCerts;
     if (Number.isFinite(saved.zoom)) this.data.zoom = Math.max(-5, Math.min(5, saved.zoom));
+    this.data.theme = cleanTheme(saved.theme);
     if (saved.window && [saved.window.width, saved.window.height].every(Number.isFinite)) this.data.window = saved.window;
   }
 
@@ -48,4 +58,4 @@ class Config {
   }
 }
 
-module.exports = { Config };
+module.exports = { Config, cleanTheme };

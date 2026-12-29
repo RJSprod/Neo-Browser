@@ -12,9 +12,14 @@ const RETRY_MS = 1500;
 const UI = path.join(__dirname, '..', 'ui');
 const PRELOAD = path.join(__dirname, '..', 'preload');
 
-const barColors = () => (nativeTheme.shouldUseDarkColors
-  ? { color: '#1b1b1f', symbolColor: '#e9e7e4', height: BAR_HEIGHT - 1 }
-  : { color: '#f4f2ef', symbolColor: '#26242a', height: BAR_HEIGHT - 1 });
+// Forge's own colours once they're known; until then, whatever Windows uses.
+function barColors(theme) {
+  const height = BAR_HEIGHT - 1;
+  if (theme) return { color: theme.background, symbolColor: theme.text, height };
+  return nativeTheme.shouldUseDarkColors
+    ? { color: '#1b1b1f', symbolColor: '#e9e7e4', height }
+    : { color: '#f4f2ef', symbolColor: '#26242a', height };
+}
 
 const forgeWebPreferences = {
   partition: PARTITION,
@@ -68,8 +73,8 @@ class NeoWindow {
       show: false,
       title: 'Neo Browser',
       titleBarStyle: 'hidden',
-      titleBarOverlay: barColors(),
-      backgroundColor: barColors().color,
+      titleBarOverlay: barColors(config.get('theme')),
+      backgroundColor: barColors(config.get('theme')).color,
       webPreferences: { preload: path.join(PRELOAD, 'ui.js'), spellcheck: false },
     });
     this.keepOnScreen();
@@ -78,6 +83,7 @@ class NeoWindow {
     this.win.loadFile(path.join(UI, 'shell.html'));
 
     this.view = new WebContentsView({ webPreferences: forgeWebPreferences });
+    this.view.setBackgroundColor(barColors(config.get('theme')).color);
     this.view.setVisible(false);
     this.win.contentView.addChildView(this.view);
 
@@ -122,7 +128,7 @@ class NeoWindow {
       this.#close();
     });
     nativeTheme.on('updated', () => {
-      if (!win.isDestroyed()) win.setTitleBarOverlay(barColors());
+      this.applyTheme();
     });
   }
 
@@ -156,6 +162,15 @@ class NeoWindow {
     const { win } = this;
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
     this.config.set('window', { ...win.getNormalBounds(), maximized: win.isMaximized() });
+  }
+
+  applyTheme() {
+    if (this.win.isDestroyed()) return;
+    const colors = barColors(this.config.get('theme'));
+    this.win.setTitleBarOverlay(colors);
+    this.win.setBackgroundColor(colors.color);
+    this.view.setBackgroundColor(colors.color);
+    this.onState();
   }
 
   /** Remote sessions change the screen size, which can strand a window off-screen. */

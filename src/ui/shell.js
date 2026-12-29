@@ -76,6 +76,7 @@ const screens = {
 };
 
 function render(s) {
+  applyTheme(s.theme);
   const screen = JSON.stringify([s.connection, s.address]);
   if (screen !== shown) {
     shown = screen;

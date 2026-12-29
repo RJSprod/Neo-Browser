@@ -13,7 +13,7 @@ Module._load = (name, ...rest) => (name === 'electron' ? {} : load(name, ...rest
 
 const { hostKind, parseAddress } = require('../src/main/address');
 const { DEFAULT_BLOCKED_HOSTS, decide, canOpenPage, resolverRules } = require('../src/main/policy');
-const { Config } = require('../src/main/config');
+const { Config, cleanTheme } = require('../src/main/config');
 const { cleanRendererName, isAccelerated } = require('../src/main/gpu');
 
 test('addresses are read the way people type them', () => {
@@ -86,6 +86,10 @@ test('settings survive a restart, and damage', () => {
   assert.equal(repaired.get('webMode'), 'web');
   assert.deepEqual(repaired.get('blockedHosts'), DEFAULT_BLOCKED_HOSTS);
   assert.equal(repaired.get('zoom'), 0);
+  const theme = { background: '#000000', field: '#19141a', line: '#2a2c29', text: '#eeeeee', accent: '#ffffff' };
+  assert.deepEqual(cleanTheme({ ...theme, extra: 1 }), theme);
+  assert.equal(cleanTheme({ ...theme, text: 'red;}' }), null);
+  assert.equal(cleanTheme('#000000'), null);
 
   fs.writeFileSync(file, '{oops');
   assert.equal(new Config(dir).get('address'), null);

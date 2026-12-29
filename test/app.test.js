@@ -110,6 +110,60 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
     await forge.stop();
   });
 
+  test('follows Forge’s theme, and shows scrollbars only while scrolling', async () => {
+    const forge = await serve();
+    const neo = await launch({ address: `https://localhost:${forge.port}` });
+    await neo.reach('connected');
+    const page = await neo.findPage(`localhost:${forge.port}`);
+    await page.evaluate(() => {
+      document.body.className = 'gradio-container';
+      document.body.insertAdjacentHTML('beforeend', `
+        <style>
+          body { --border-color-primary: #2a2c29; --color-accent: white; margin: 0; height: 4000px; background: black; color: #eee; }
+          textarea { background: rgb(25 20 26); }
+          #list { position: absolute; top: 300px; left: 300px; height: 200px; width: 200px; overflow: auto; } #list div { height: 2000px; }
+        </style>
+        <div id="txt2img_prompt"><textarea></textarea></div><div id="list"><div></div></div>`);
+    });
+    const theme = { background: '#000000', field: '#19141a', line: '#2a2c29', text: '#eeeeee', accent: '#ffffff' };
+    await until(async () => JSON.stringify((await neo.state()).theme) === JSON.stringify(theme), 'theme');
+    assert.deepEqual(neo.settings().theme, theme);
+    const bar = () => neo.shell.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await until(async () => (await bar()) === 'rgb(0, 0, 0)', 'the bar to match');
+
+    // Counts outline-coloured pixels where a scrollbar is drawn.
+    const drawn = (left, width) => neo.app.evaluate(async ({ webContents }, [x, w]) => {
+      const contents = webContents.getAllWebContents().find((c) => /^https:/.test(c.getURL()));
+      const image = await contents.capturePage();
+      const [size, bitmap] = [image.getSize(), image.toBitmap()];
+      const from = x < 0 ? size.width + x : x;
+      let count = 0;
+      for (let row = 0; row < size.height; row += 1) {
+        for (let col = from; col < from + w; col += 1) {
+          const c = bitmap[(row * size.width + col) * 4];
+          if (c > 90 && c < 140) count += 1;
+        }
+      }
+      return count;
+    }, [left, width]);
+    const areas = { page: [-8, 8], list: [492, 8] };
+    const gutter = await page.evaluate(() => innerWidth - document.documentElement.clientWidth);
+    assert.equal(gutter, 8);
+    for (const [name, area] of Object.entries(areas)) {
+      assert.equal(await drawn(...area), 0, `${name} bar hidden at rest`);
+      await page.evaluate((n) => {
+        const el = n === 'page' ? document.scrollingElement : document.getElementById(n);
+        let step = 2;
+        window.scrolling = setInterval(() => { el.scrollTop += step; step = -step; }, 50);
+      }, name);
+      await until(async () => (await drawn(...area)) > 30, `${name} bar to appear`);
+      await page.evaluate(() => clearInterval(window.scrolling));
+      await until(async () => (await drawn(...area)) === 0, `${name} bar to hide`, 2000);
+    }
+    await neo.quit();
+    await forge.stop();
+  });
+
   test('window: full screen, resizing, panels and leaving', async () => {
     const forge = await serve();
     const neo = await launch({ address: `https://localhost:${forge.port}` });

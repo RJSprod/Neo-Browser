@@ -1,7 +1,7 @@
 'use strict';
 
 const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, powerMonitor, screen } = require('electron');
-const { Config } = require('./config');
+const { Config, cleanTheme } = require('./config');
 const { ForgeSession, lockDownUiSession, stopDictionaryDownloads } = require('./forge-session');
 const { keepAccelerationOn, readGpu } = require('./gpu');
 const { guardPage, handlePrompts } = require('./page-features');
@@ -44,6 +44,7 @@ function state() {
     panel: main.panel,
     zoom: Math.round(1.2 ** zoom * 100),
     webMode: config.get('webMode'),
+    theme: config.get('theme'),
     sites: [...listed.values()].map((s) => ({
       ...s,
       isBlocked: blocked.includes(s.host),
@@ -121,6 +122,12 @@ const actions = {
 };
 
 function wireUi() {
+  ipcMain.on('forge:theme', (event, reported) => {
+    const theme = event.sender === main.page && cleanTheme(reported);
+    if (!theme) return;
+    config.set('theme', theme);
+    main.applyTheme();
+  });
   const isUi = (contents) => contents === main.win.webContents || contents === main.panelView.webContents;
   ipcMain.handle('ui:state', (event) => (isUi(event.sender) ? state() : null));
   ipcMain.handle('ui:action', (event, name, payload) => {

@@ -26,6 +26,7 @@ function siteRow(site) {
 let sitesShown = '';
 
 function render(s) {
+  applyTheme(s.theme);
   for (const section of document.querySelectorAll('[data-section]')) section.hidden = section.dataset.section !== s.panel;
 
   for (const input of document.getElementsByName('mode')) input.checked = input.value === s.webMode;
