@@ -10,10 +10,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - shell: pwsh
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          foreach ($v in 'neo','C:\Program Files\Mozilla Firefox\firefox.exe','neo','neo') { node bench/fullscreen.js $v }
+          mkdir old | Out-Null; git archive 9828fdb src package.json | tar -x -C old
+          foreach ($n in 1..3) {
+            $env:NEO_ROOT = "$pwd/old"; "OLD"; node bench/fullscreen.js neo
+            $env:NEO_ROOT = "$pwd"; "NEW"; node bench/fullscreen.js neo
+            node bench/fullscreen.js 'C:\Program Files\Mozilla Firefox\firefox.exe'
+          }
