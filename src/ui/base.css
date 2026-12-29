@@ -13,13 +13,11 @@
   --hover: color-mix(in srgb, var(--text) 10%, transparent);
   font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: none; }
 body { margin: 0; color: var(--text); cursor: default; user-select: none; }
 h1, h2, p { margin: 0; }
 button, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { border: 1px solid var(--quiet); border-radius: 4px; background: var(--surface); }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }
 
 .button {

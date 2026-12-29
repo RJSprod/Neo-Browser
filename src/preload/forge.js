@@ -13,9 +13,7 @@ contextBridge.executeInMainWorld({
 
 // ---- Matching Forge's theme ----------------------------------------------
 
-const SCROLLBAR_LINGER_MS = 500;
-const THEME_CHECK_MS = 1000;
-const SCROLLING = 'data-neo-scrolling';
+const THEME_CHECK_MS = 750;
 
 const pixel = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
 
@@ -54,62 +52,24 @@ function readTheme() {
   };
 }
 
-// Always takes up its 8 pixels, so nothing shifts when it appears.
-const scrollbarCss = ({ background, line, text }) => `
-  * { scrollbar-color: auto !important; }
-  *:not(.scroll-hide) { scrollbar-width: auto !important; }
-  *::-webkit-scrollbar { width: 8px !important; height: 8px !important; background: transparent !important; }
-  *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner {
-    background: transparent !important; border: 0 !important; box-shadow: none !important;
-  }
-  html::-webkit-scrollbar, body::-webkit-scrollbar { background: ${background} !important; }
-  *::-webkit-scrollbar-button { display: none !important; }
-  *::-webkit-scrollbar-thumb {
-    min-height: 32px; min-width: 32px;
-    background: transparent !important; background-clip: border-box !important;
-    border: 1px solid transparent !important; border-radius: 4px !important; box-shadow: none !important;
-  }
-  [${SCROLLING}]::-webkit-scrollbar-thumb, *::-webkit-scrollbar-thumb:hover, *::-webkit-scrollbar-thumb:active {
-    background: ${background} !important;
-    border-color: color-mix(in srgb, ${line}, ${text} 35%) !important;
-  }`;
-
-let shownTheme = '';
 let sentTheme = '';
-let scrollbarSheet = null;
+let lastTheme = '';
 
 function followTheme() {
+  // The app's own bar waits until Forge has finished drawing itself.
+  if (!document.querySelector('#txt2img_prompt')) return;
   const theme = readTheme();
   const key = JSON.stringify(theme);
-  if (!theme) return;
-  if (key !== shownTheme) {
-    shownTheme = key;
-    const previous = scrollbarSheet;
-    // "user" styles win over the page's own scrollbar rules.
-    scrollbarSheet = webFrame.insertCSS(scrollbarCss(theme), { cssOrigin: 'user' });
-    if (previous) webFrame.removeInsertedCSS(previous);
-  }
-  // The app's own bar waits until Forge has finished drawing itself.
-  if (key !== sentTheme && document.querySelector('#txt2img_prompt')) {
-    sentTheme = key;
-    ipcRenderer.send('forge:theme', theme);
-  }
+  // Seen twice in a row, so a colour that is fading or animating isn't followed.
+  const settled = key === lastTheme;
+  lastTheme = key;
+  if (!theme || !settled || key === sentTheme) return;
+  sentTheme = key;
+  ipcRenderer.send('forge:theme', theme);
 }
 
-const lingering = new WeakMap();
-window.addEventListener('scroll', ({ target }) => {
-  // Chromium takes the page's own scrollbar style from <body>.
-  const el = target === document ? document.body : target;
-  if (!(el instanceof Element)) return;
-  if (lingering.has(el)) clearTimeout(lingering.get(el));
-  else el.setAttribute(SCROLLING, '');
-  lingering.set(el, setTimeout(() => {
-    lingering.delete(el);
-    el.removeAttribute(SCROLLING);
-  }, SCROLLBAR_LINGER_MS));
-}, { capture: true, passive: true });
+// No scrollbars anywhere. Never change the page while it scrolls, not even an
+// attribute: Forge extensions that watch for changes then rescan the whole page.
+webFrame.insertCSS('* { scrollbar-width: none !important; }', { cssOrigin: 'user' });
 
-window.addEventListener('DOMContentLoaded', () => {
-  followTheme();
-  setInterval(followTheme, THEME_CHECK_MS);
-});
+window.addEventListener('DOMContentLoaded', () => setInterval(followTheme, THEME_CHECK_MS));

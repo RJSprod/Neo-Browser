@@ -23,7 +23,7 @@ The first time it opens, enter your Forge Neo address. `https://localhost:7868` 
 | Ctrl + / Ctrl − / Ctrl 0, Ctrl+wheel | Zoom |
 | F12 | Developer tools |
 
-The bar, menus and scrollbars copy the colours of your Forge Neo theme and follow it when you switch. Scrollbars show only while you scroll and hide half a second later. Point at one to grab it.
+The bar and menus copy the colours of your Forge Neo theme and follow it when you switch. There are no scrollbars: scroll with the wheel, touchpad, touch or keyboard.
 
 Keep using the same form of the address. A browser stores page preferences per address, so `localhost` and `127.0.0.1` each have their own.
 
