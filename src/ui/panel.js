@@ -43,7 +43,9 @@ function render(s) {
     $('gpu-text').textContent = s.gpu.on
       ? `Using ${s.gpu.renderer || 'your graphics card'}.${where}`
       : `Pages are being drawn by the processor instead${s.gpu.renderer ? ` (${s.gpu.renderer})` : ''}. Restarting the app usually fixes this after a remote session changes.${where}`;
-    $('restart-gpu').hidden = s.gpu.on;
+    $('restart-gpu').hidden = s.gpu.on && !s.cardNeedsRestart;
+    $('card-note').hidden = !s.cardNeedsRestart;
+    for (const input of document.getElementsByName('card')) input.checked = input.value === s.graphicsCard;
     $('gpu-features').hidden = !s.gpu.on;
     $('gpu-features').replaceChildren(...Object.entries(s.gpu.features).flatMap(([name, value]) => [
       el('dt', { textContent: name }),
@@ -56,6 +58,7 @@ function render(s) {
 }
 
 for (const input of document.getElementsByName('mode')) input.onchange = () => neo.send('webMode', input.value);
+for (const input of document.getElementsByName('card')) input.onchange = () => neo.send('graphicsCard', input.value);
 for (const b of document.querySelectorAll('[data-zoom]')) b.onclick = () => neo.send('zoom', Number(b.dataset.zoom));
 for (const b of document.querySelectorAll('[data-action]')) {
   b.onclick = () => {

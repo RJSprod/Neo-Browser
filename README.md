@@ -45,9 +45,9 @@ A self-made https certificate is accepted automatically for this PC, because tha
 
 ## Hardware acceleration over RDP and Moonlight
 
-Acceleration has no off switch. The app also overrides the things that normally turn it off in remote sessions: Chromium's driver blocklist, choosing the remote session's virtual adapter, giving up after several graphics resets, and blanking a window Windows reports as covered.
+Acceleration has no off switch. The app also overrides the things that normally turn it off in remote sessions: Chromium's driver blocklist, giving up after several graphics resets, and blanking a window Windows reports as covered.
 
-The bar shows **GPU on** only when a real graphics card is doing the drawing. Select it to see which one.
+The bar shows **GPU on** only when a real graphics card is doing the drawing. Select it to see which one, and to choose between the card Windows picks and always using the fastest one. If the fastest card's memory is full of a model, letting Windows choose can make full screen and resizing much quicker. If Windows picks one that can't accelerate, the app switches to the fastest card the next time it starts.
 
 If it shows **GPU off** over RDP:
 

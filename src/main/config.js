@@ -11,6 +11,7 @@ const defaults = () => ({
   blockedHosts: [...DEFAULT_BLOCKED_HOSTS],
   trustedCerts: {},
   zoom: 0,
+  graphicsCard: 'windows',
   theme: null,
   window: null,
 });
@@ -41,6 +42,7 @@ class Config {
     if (Array.isArray(saved.blockedHosts)) this.data.blockedHosts = saved.blockedHosts.filter((h) => typeof h === 'string');
     if (saved.trustedCerts && typeof saved.trustedCerts === 'object') this.data.trustedCerts = saved.trustedCerts;
     if (Number.isFinite(saved.zoom)) this.data.zoom = Math.max(-5, Math.min(5, saved.zoom));
+    if (saved.graphicsCard === 'fastest') this.data.graphicsCard = 'fastest';
     this.data.theme = cleanTheme(saved.theme);
     if (saved.window && [saved.window.width, saved.window.height].every(Number.isFinite)) this.data.window = saved.window;
   }

@@ -12,7 +12,8 @@ app.setName('Neo Browser');
 app.setAppUserModelId('local.neobrowser.app');
 const config = new Config(app.getPath('userData'));
 
-keepAccelerationOn();
+const cardAtStart = config.get('graphicsCard');
+keepAccelerationOn(cardAtStart);
 stopDictionaryDownloads();
 const blockedAtStart = [...config.get('blockedHosts')];
 app.commandLine.appendSwitch('host-resolver-rules', resolverRules(blockedAtStart));
@@ -51,6 +52,8 @@ function state() {
       needsRestart: blockedAtStart.includes(s.host) && !blocked.includes(s.host),
     })),
     gpu,
+    graphicsCard: config.get('graphicsCard'),
+    cardNeedsRestart: config.get('graphicsCard') !== cardAtStart,
   };
 }
 
@@ -69,6 +72,9 @@ function pushState() {
 async function updateGpu() {
   if (main.win.isDestroyed()) return;
   gpu = await readGpu(main.win.webContents);
+  // Windows can pick a virtual adapter in a remote session. Restarting then
+  // goes straight to the real card.
+  if (!gpu.on && cardAtStart === 'windows') config.set('graphicsCard', 'fastest');
   pushState();
 }
 
@@ -96,6 +102,10 @@ const actions = {
   blockSite: ({ host, block }) => {
     const others = config.get('blockedHosts').filter((h) => h !== host);
     config.set('blockedHosts', block ? [...others, String(host)].sort() : others);
+    pushState();
+  },
+  graphicsCard: (card) => {
+    config.set('graphicsCard', card === 'fastest' ? 'fastest' : 'windows');
     pushState();
   },
   zoom: (step) => main.setZoom(step === 0 ? 0 : config.get('zoom') + step),

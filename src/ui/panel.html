@@ -24,6 +24,9 @@
       <h2 id="gpu-title"></h2>
       <p id="gpu-text"></p>
       <dl id="gpu-features"></dl>
+      <label class="choice"><input type="radio" name="card" value="windows"><span><strong>Let Windows choose the card</strong>Like other browsers. Best if your fastest card is busy with models.</span></label>
+      <label class="choice"><input type="radio" name="card" value="fastest"><span><strong>Always use the fastest card</strong>Try this if acceleration is off in a remote session.</span></label>
+      <p class="note" id="card-note" hidden>Restart Neo Browser to switch cards.</p>
       <div class="row">
         <button class="button small" id="restart-gpu">Restart Neo Browser</button>
         <button class="button small" id="copy-gpu">Copy details</button>

@@ -16,4 +16,4 @@ jobs:
       - shell: pwsh
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          foreach ($v in 'neo','neo-onestep','C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe','C:\Program Files\Mozilla Firefox\firefox.exe','neo','neo-onestep') { node bench/fullscreen.js $v }
+          foreach ($v in 'neo','C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe','C:\Program Files\Mozilla Firefox\firefox.exe','neo','neo-onestep') { node bench/fullscreen.js $v }

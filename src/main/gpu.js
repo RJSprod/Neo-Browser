@@ -5,12 +5,13 @@ const { app } = require('electron');
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render|warp/i;
 
 /** Must run before the app is ready. */
-function keepAccelerationOn() {
+function keepAccelerationOn(graphicsCard) {
   const cl = app.commandLine;
   // Remote Desktop's display driver is on Chromium's "use software instead" list.
   cl.appendSwitch('ignore-gpu-blocklist');
-  // Use the real graphics card, not the virtual adapter a remote session adds.
-  cl.appendSwitch('force_high_performance_gpu');
+  // Normally Windows picks the card, as in other browsers. The fastest one is
+  // often full of a model, and then every resize waits for its memory.
+  if (graphicsCard === 'fastest') cl.appendSwitch('force_high_performance_gpu');
   cl.appendSwitch('enable-gpu-rasterization');
   // Connecting or disconnecting a remote session can reset the graphics device.
   // Normally a few resets make Chromium give up and use software until restart.

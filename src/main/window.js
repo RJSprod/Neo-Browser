@@ -9,6 +9,7 @@ const { PARTITION } = require('./forge-session');
 const BAR_HEIGHT = 44;
 const PANEL_WIDTH = 384;
 const RETRY_MS = 1500;
+const FULL_SCREEN_SETTLE_MS = 700;
 const UI = path.join(__dirname, '..', 'ui');
 const PRELOAD = path.join(__dirname, '..', 'preload');
 
@@ -114,9 +115,9 @@ class NeoWindow {
       timer = setTimeout(() => this.#saveBounds(), 400);
     };
     for (const event of ['resize', 'move', 'maximize', 'unmaximize']) win.on(event, remember);
-    for (const event of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) {
-      win.on(event, () => this.layout());
-    }
+    for (const event of ['resize', 'maximize', 'unmaximize']) win.on(event, () => this.layout());
+    win.on('enter-full-screen', () => this.#expectFullScreen(true));
+    win.on('leave-full-screen', () => this.#expectFullScreen(false));
     win.on('focus', () => {
       if (this.connection.state === 'connected' && !this.panel) this.page.focus();
     });
@@ -201,10 +202,36 @@ class NeoWindow {
     }
   }
 
+  /**
+   * These events come before Windows resizes the window. Going straight to the
+   * final size means the page is laid out and drawn once instead of twice.
+   */
+  #expectFullScreen(full) {
+    clearTimeout(this.settling);
+    this.expected = full;
+    this.layout();
+    this.settling = setTimeout(() => {
+      this.expected = null;
+      this.layout();
+    }, FULL_SCREEN_SETTLE_MS);
+  }
+
+  #size() {
+    const [width, height] = this.win.getContentSize();
+    if (this.expected === true) {
+      const { bounds } = screen.getDisplayMatching(this.win.getBounds());
+      return [bounds.width, bounds.height];
+    }
+    if (this.expected === false) return this.normalSize;
+    if (!this.win.isFullScreen()) this.normalSize = [width, height];
+    return [width, height];
+  }
+
   layout() {
     if (this.win.isDestroyed()) return;
-    const [width, height] = this.win.getContentSize();
-    const top = this.win.isFullScreen() ? 0 : BAR_HEIGHT;
+    const full = this.expected ?? this.win.isFullScreen();
+    const [width, height] = this.#size();
+    const top = full ? 0 : BAR_HEIGHT;
     this.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
     const panelWidth = Math.min(PANEL_WIDTH, width);
     this.panelView.setBounds({ x: width - panelWidth, y: top, width: panelWidth, height: Math.min(600, Math.max(0, height - top)) });

@@ -185,12 +185,23 @@ describe('Neo Browser', { concurrency: 1, timeout: 180000 }, () => {
 
     // Full screen requested by the page itself
     await page.click('#go');
-    await page.evaluate(() => document.documentElement.requestFullscreen());
+    await page.evaluate(() => {
+      window.sizes = [];
+      addEventListener('resize', () => window.sizes.push(`${innerWidth}x${innerHeight}`));
+      return document.documentElement.requestFullscreen();
+    });
     await until(isFull, 'page full screen');
     await fits(0);
+    await sleep(1000);
+    await fits(0);
+    // Every extra size means laying out and drawing the whole page again.
+    if (process.platform === 'win32') assert.equal((await page.evaluate(() => window.sizes)).length, 1);
     await page.evaluate(() => document.exitFullscreen());
     await until(async () => !(await isFull()), 'leaving page full screen');
     await fits(44);
+    await sleep(1000);
+    await fits(44);
+    if (process.platform === 'win32') assert.equal((await page.evaluate(() => window.sizes)).length, 2);
 
     for (const name of ['web', 'graphics', 'menu']) {
       await neo.shell.click(`#${name}`);
