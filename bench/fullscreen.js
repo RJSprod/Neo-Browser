@@ -57,12 +57,25 @@ async function drive(page) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://localhost:${server.address().port}/`;
   let stop;
+  let trace;
   if (variant === 'neo') {
     const neo = await launch({ address: url });
     await neo.reach('connected');
     const page = await neo.findPage(url);
+    await neo.app.evaluate(({ BrowserWindow, webContents }, u) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      const contents = webContents.getAllWebContents().find((c) => c.getURL() === u);
+      const view = win.contentView.children.find((v) => v.webContents === contents);
+      global.trace = [];
+      const log = (what) => global.trace.push(`${Date.now() % 100000} ${what}`);
+      const setBounds = view.setBounds.bind(view);
+      view.setBounds = (b) => { log(`view=${b.width}x${b.height}`); setBounds(b); };
+      for (const e of ['resize', 'enter-full-screen', 'leave-full-screen']) win.prependListener(e, () => log(`${e} full=${win.isFullScreen()} ${win.getContentSize()}`));
+      for (const e of ['enter-html-full-screen', 'leave-html-full-screen']) contents.prependListener(e, () => log(e));
+    }, url);
     await sleep(1500);
     await drive(page);
+    trace = await neo.app.evaluate(() => global.trace.slice(0, 18).join(' | '));
     stop = () => neo.quit();
   } else {
     const dir = tempDir('bench');
@@ -87,7 +100,7 @@ async function drive(page) {
   else {
     const mid = (k, f) => result.all.map((r) => r[k][f]).sort((a, b) => a - b)[2];
     console.log(`${name.padEnd(16)} screen ${result.w}x${result.h}  enter ${mid('enter', 'done')} ms (longest frame ${mid('enter', 'longest')})  leave ${mid('leave', 'done')} ms`);
-    console.log('   enter:', JSON.stringify(result.all[2].enterLog), '\n   leave:', JSON.stringify(result.all[2].leaveLog));
+    console.log('   enter:', JSON.stringify(result.all[2].enterLog), '\n   leave:', JSON.stringify(result.all[2].leaveLog), trace ? `\n   app: ${trace}` : '');
   }
   await stop();
   process.exit(0);

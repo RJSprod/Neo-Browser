@@ -206,11 +206,11 @@ class NeoWindow {
 
   /**
    * When the page asks for full screen, the window changes first and the page
-   * hears about it a moment later. Resizing the page in between makes it do all
-   * its layout twice, so wait and let it handle both in one go.
+   * hears about it a moment later. Resized before that, it lays everything out
+   * at the new size before it even starts showing the picture. So wait.
    */
   #holdForPage(full) {
-    if (this.expected === full) return; // F11, which the page isn't told about.
+    if (this.expected === full || this.held) return; // F11, which the page isn't told about.
     this.held = true;
     this.#settleSoon();
   }
@@ -228,6 +228,7 @@ class NeoWindow {
     this.settling = setTimeout(() => {
       this.held = false;
       this.expected = null;
+      this.laidOutFull = this.win.isDestroyed() || this.win.isFullScreen();
       this.layout();
     }, FULL_SCREEN_SETTLE_MS);
   }
@@ -252,6 +253,9 @@ class NeoWindow {
   layout() {
     if (this.win.isDestroyed() || this.held) return;
     const full = this.expected ?? this.win.isFullScreen();
+    // The window's resize can arrive before the news that it's now full screen.
+    if (this.expected == null && full !== Boolean(this.laidOutFull)) return void this.#holdForPage(full);
+    this.laidOutFull = full;
     const [width, height] = this.#size();
     const top = full ? 0 : BAR_HEIGHT;
     this.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
